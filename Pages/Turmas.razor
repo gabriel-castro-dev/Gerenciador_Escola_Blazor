@@ -1,0 +1,119 @@
+﻿@page "/turmas"
+@using EscolaApp2.Models
+@using EscolaApp2.Services
+@using EscolaApp2.Shared
+@using EscolaApp2.Components
+@inject TurmaService TurmaService
+@inject NotificationService NotificationService
+
+<PageTitle>Gerenciar Turmas</PageTitle>
+
+<h3>📚 Gerenciar Turmas</h3>
+
+<!-- Notificações aparecem só nesta página -->
+<NotificationComponent />
+
+<button class="btn btn-success mb-3" @onclick="NovaTurma">➕ Nova Turma</button>
+
+@if (turmas.Count == 0)
+{
+    <p class="text-muted">Nenhuma turma cadastrada ainda.</p>
+}
+else
+{
+    @foreach (var turma in turmas)
+    {
+        <TurmaCard Turma="turma"
+                   OnVisualizarEditar="EditarTurma"
+                   OnRemover="@(() => ConfirmarRemocao(turma))" />
+    }
+}
+
+<TurmaForm IsVisible="@mostrarFormulario"
+           Turma="@turmaEditando"
+           OnSalvar="SalvarTurma"
+           OnCancelar="FecharFormulario" />
+
+<ConfirmacaoModal IsVisible="@mostrarConfirmacao"
+                  Titulo="Excluir Turma"
+                  Mensagem="Tem certeza que deseja excluir esta turma?"
+                  OnConfirmar="RemoverTurmaConfirmada"
+                  OnCancelar="CancelarRemocao" />
+
+@code {
+    private List<Turma> turmas = new();
+    private bool mostrarFormulario = false;
+    private bool mostrarConfirmacao = false;
+    private Turma turmaEditando = new();
+    private Turma? turmaSelecionada;
+
+    protected override async Task OnInitializedAsync()
+    {
+        turmas = await TurmaService.ObterTodasTurmas();
+    }
+
+    private void NovaTurma()
+    {
+        turmaEditando = new Turma();
+        mostrarFormulario = true;
+    }
+
+    private void EditarTurma(Turma turma)
+    {
+        turmaEditando = new Turma
+        {
+            Id = turma.Id,
+            Codigo = turma.Codigo,
+            Disciplina = turma.Disciplina,
+            AnoLetivo = turma.AnoLetivo
+        };
+        mostrarFormulario = true;
+    }
+
+    private async Task SalvarTurma(Turma turma)
+    {
+        if (turma.Id == 0)
+        {
+            await TurmaService.AdicionarTurma(turma);
+            NotificationService.ShowSuccess($"Turma '{turma.Codigo}' cadastrada com sucesso!");
+        }
+        else
+        {
+            await TurmaService.AtualizarTurma(turma);
+            NotificationService.ShowInfo($"Turma '{turma.Codigo}' atualizada com sucesso!");
+        }
+
+        turmas = await TurmaService.ObterTodasTurmas();
+        mostrarFormulario = false;
+    }
+
+    private void ConfirmarRemocao(Turma turma)
+    {
+        turmaSelecionada = turma;
+        mostrarConfirmacao = true;
+    }
+
+    private async Task RemoverTurmaConfirmada()
+    {
+        if (turmaSelecionada is not null)
+        {
+            await TurmaService.RemoverTurma(turmaSelecionada.Id);
+            NotificationService.ShowSuccess($"Turma '{turmaSelecionada.Codigo}' excluída com sucesso!");
+            turmas = await TurmaService.ObterTodasTurmas();
+        }
+
+        mostrarConfirmacao = false;
+        turmaSelecionada = null;
+    }
+
+    private void CancelarRemocao()
+    {
+        mostrarConfirmacao = false;
+        turmaSelecionada = null;
+    }
+
+    private void FecharFormulario()
+    {
+        mostrarFormulario = false;
+    }
+}

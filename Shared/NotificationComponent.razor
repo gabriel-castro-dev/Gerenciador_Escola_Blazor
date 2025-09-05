@@ -1,0 +1,60 @@
+@using EscolaApp2.Services
+@inject NotificationService NotificationService
+@implements IDisposable
+
+@if (!string.IsNullOrEmpty(Message))
+{
+    <div class="alert alert-@AlertType alert-dismissible fade show" role="alert">
+        @Message
+        <button type="button" class="btn-close" @onclick="DismissNotification"></button>
+    </div>
+}
+
+@code {
+    private string Message = string.Empty;
+    private string AlertType = "info";
+    private Timer? _timer;
+
+    protected override void OnInitialized()
+    {
+        NotificationService.OnNotification += ShowNotification;
+    }
+
+    private void ShowNotification(string type, string message)
+    {
+        Message = message;
+        AlertType = type switch
+        {
+            "success" => "success",
+            "error" => "danger",
+            "warning" => "warning",
+            _ => "info"
+        };
+
+        InvokeAsync(StateHasChanged);
+
+        // Auto-dismiss after 5 seconds
+        _timer?.Dispose();
+        _timer = new Timer(async _ =>
+        {
+            await InvokeAsync(() =>
+            {
+                Message = string.Empty;
+                StateHasChanged();
+            });
+        }, null, 5000, Timeout.Infinite);
+    }
+
+    private void DismissNotification()
+    {
+        Message = string.Empty;
+        _timer?.Dispose();
+    }
+
+    public void Dispose()
+    {
+        NotificationService.OnNotification -= ShowNotification;
+        _timer?.Dispose();
+    }
+}
+

@@ -1,0 +1,118 @@
+﻿@using EscolaApp2.Models
+@using EscolaApp2.Services
+@inject TurmaService TS
+
+@if (IsVisible)
+{
+    <div class="modal fade show" style="display: block;" tabindex="-1" role="dialog">
+        <div class="modal-dialog modal-lg" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">@(Aluno.Id > 0 ? "Editar Aluno" : "Novo Aluno")</h5>
+                </div>
+                <EditForm Model="Aluno" OnValidSubmit="Salvar">
+                    <DataAnnotationsValidator />
+                    <div class="modal-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Nome</label>
+                                    <InputText class="form-control" @bind-Value="Aluno.Nome" />
+                                    <ValidationMessage For="@(() => Aluno.Nome)" />
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Matrícula</label>
+                                    <InputText class="form-control" @bind-Value="Aluno.Matricula" />
+                                    <ValidationMessage For="@(() => Aluno.Matricula)" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Data de Nascimento</label>
+                                    <InputDate class="form-control" @bind-Value="Aluno.DataNascimento" />
+                                    <ValidationMessage For="@(() => Aluno.DataNascimento)" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Selecionar turmas -->
+                        <div class="mb-3">
+                            <label class="form-label">Turmas</label>
+                            @foreach (var turma in todasTurmas)
+                            {
+                                <div class="form-check">
+                                    <input class="form-check-input"
+                                           type="checkbox"
+                                           checked="@TurmasSelecionadasIds.Contains(turma.Id)"
+                                           @onchange="e => OnTurmaSelecionada(turma.Id, (ChangeEventArgs)e)" />
+
+                                    <label class="form-check-label">
+                                        @turma.Codigo - @turma.Disciplina (@turma.AnoLetivo)
+                                    </label>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" @onclick="Cancelar">Cancelar</button>
+                        <button type="submit" class="btn btn-primary">@(Aluno.Id > 0 ? "Atualizar" : "Salvar")</button>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+    <div class="modal-backdrop fade show"></div>
+}
+
+@code {
+    [Parameter] public bool IsVisible { get; set; }
+    [Parameter] public Aluno Aluno { get; set; } = new();
+    [Parameter] public EventCallback<Aluno> OnSalvar { get; set; }
+    [Parameter] public EventCallback OnCancelar { get; set; }
+
+    private List<Turma> todasTurmas = new();
+    private List<int> TurmasSelecionadasIds { get; set; } = new();
+
+    private void OnTurmaSelecionada(int turmaId, ChangeEventArgs e)
+    {
+        bool selecionado = e.Value?.ToString()?.ToLower() == "true" || e.Value?.ToString() == "on";
+
+        if (selecionado && !TurmasSelecionadasIds.Contains(turmaId))
+            TurmasSelecionadasIds.Add(turmaId);
+        else if (!selecionado && TurmasSelecionadasIds.Contains(turmaId))
+            TurmasSelecionadasIds.Remove(turmaId);
+    }
+
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (IsVisible)
+        {
+            todasTurmas = await TS.ObterTodasTurmas();
+
+            // Preenche checkboxes de acordo com turmas já ligadas ao aluno
+            TurmasSelecionadasIds = Aluno.turmas.Select(t => t.Id).ToList();
+        }
+    }
+
+    private async Task Salvar()
+    {
+        // Atualiza as turmas do aluno baseado no que foi selecionado
+        Aluno.turmas = todasTurmas
+            .Where(t => TurmasSelecionadasIds.Contains(t.Id))
+            .ToList();
+
+        await OnSalvar.InvokeAsync(Aluno);
+    }
+
+    private async Task Cancelar()
+    {
+        await OnCancelar.InvokeAsync();
+    }
+}

@@ -1,0 +1,39 @@
+﻿@using EscolaApp2.Models
+
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-8">
+                <h5 class="card-title">Turma: @Turma.Codigo</h5>
+                <p class="card-text">
+                    <strong>Disciplina:</strong> @Turma.Disciplina<br />
+                    <strong>Ano Letivo:</strong> @Turma.AnoLetivo
+                </p>
+            </div>
+            <div class="col-md-4 d-flex flex-column justify-content-center">
+                <button class="btn btn-primary mb-2" @onclick="VisualizarEditar">
+                    <i class="bi bi-eye"></i> Visualizar/Editar
+                </button>
+                <button class="btn btn-danger" @onclick="Remover">
+                    <i class="bi bi-trash"></i> Remover
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public Turma Turma { get; set; } = new();
+    [Parameter] public EventCallback<Turma> OnVisualizarEditar { get; set; }
+    [Parameter] public EventCallback<Turma> OnRemover { get; set; }
+
+    private async Task VisualizarEditar()
+    {
+        await OnVisualizarEditar.InvokeAsync(Turma);
+    }
+
+    private async Task Remover()
+    {
+        await OnRemover.InvokeAsync(Turma);
+    }
+}

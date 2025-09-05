@@ -1,0 +1,83 @@
+﻿@using EscolaApp2.Models
+@using EscolaApp2.Services
+@inject TurmaService TS
+@inject NotificationService NS
+
+@if (IsVisible)
+{
+    <div class="modal-overlay">
+        <div class="modal-content-custom">
+            <div class="modal-header-custom">
+                <h5>📚 Nova Turma</h5>
+            </div>
+            <EditForm Model="turma" OnValidSubmit="Salvar">
+                <DataAnnotationsValidator />
+                <div class="modal-body-custom">
+
+                    <!-- Código -->
+                    <div style="margin-bottom: 1.5rem;">
+                        <label class="form-label">🔑 Código</label>
+                        <InputText class="form-control" @bind-Value="turma.Codigo" placeholder="Digite o código da turma" />
+                        <ValidationMessage For="@(() => turma.Codigo)" class="validation-message" />
+                    </div>
+
+                    <!-- Disciplina -->
+                    <div style="margin-bottom: 1.5rem;">
+                        <label class="form-label">📖 Disciplina</label>
+                        <InputText class="form-control" @bind-Value="turma.Disciplina" placeholder="Digite a disciplina" />
+                        <ValidationMessage For="@(() => turma.Disciplina)" class="validation-message" />
+                    </div>
+
+                    <!-- Ano Letivo -->
+                    <div style="margin-bottom: 1.5rem;">
+                        <label class="form-label">📅 Ano Letivo</label>
+                        <InputNumber class="form-control" @bind-Value="turma.AnoLetivo" />
+                        <ValidationMessage For="@(() => turma.AnoLetivo)" class="validation-message" />
+                    </div>
+
+                </div>
+                <div class="modal-footer-custom">
+                    <button type="button" class="btn btn-secondary me-2 icon-cancel" @onclick="Cancelar">Cancelar</button>
+                    <button type="submit" class="btn btn-success icon-save">Salvar Turma</button>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public bool IsVisible { get; set; }
+    [Parameter] public Turma turma { get; set; } = new();
+    [Parameter] public EventCallback<Turma> OnSalvar { get; set; }
+    [Parameter] public EventCallback OnCancelar { get; set; }
+
+    private async Task Salvar()
+    {
+        try
+        {
+            Turma turmaSalva;
+
+            if (turma.Id == 0)
+            {
+                turmaSalva = await TS.AdicionarTurma(turma);
+                NS.ShowSuccess($"Turma '{turmaSalva.Codigo}' adicionada com sucesso!");
+            }
+            else
+            {
+                turmaSalva = await TS.AtualizarTurma(turma);
+                NS.ShowSuccess($"Turma '{turmaSalva.Codigo}' atualizada com sucesso!");
+            }
+
+            await OnSalvar.InvokeAsync(turmaSalva);
+        }
+        catch (Exception ex)
+        {
+            NS.ShowError($"Erro ao salvar turma: {ex.Message}");
+        }
+    }
+
+    private async Task Cancelar()
+    {
+        await OnCancelar.InvokeAsync();
+    }
+}

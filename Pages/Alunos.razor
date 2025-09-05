@@ -1,0 +1,120 @@
+﻿@page "/alunos"
+@using EscolaApp2.Models
+@using EscolaApp2.Services
+@using EscolaApp2.Shared
+@using EscolaApp2.Components
+@inject AlunoService AlunoService
+@inject NotificationService NotificationService
+
+<PageTitle>Gerenciar Alunos</PageTitle>
+
+<h3>👩‍🎓 Gerenciar Alunos</h3>
+
+<!-- Notificações aparecem só nesta página -->
+<NotificationComponent />
+
+<button class="btn btn-success mb-3" @onclick="NovoAluno">➕ Novo Aluno</button>
+
+@if (alunos.Count == 0)
+{
+    <p class="text-muted">Nenhum aluno cadastrado ainda.</p>
+}
+else
+{
+    @foreach (var aluno in alunos)
+    {
+        <AlunoCard Aluno="aluno"
+                   OnVisualizarEditar="EditarAluno"
+                   OnRemover="@(() => ConfirmarRemocao(aluno))" />
+    }
+}
+
+<AlunoForm IsVisible="@mostrarFormulario"
+           Aluno="@alunoEditando"
+           OnSalvar="SalvarAluno"
+           OnCancelar="FecharFormulario" />
+
+<ConfirmacaoModal IsVisible="@mostrarConfirmacao"
+                  Titulo="Excluir Aluno"
+                  Mensagem="Tem certeza que deseja excluir este aluno?"
+                  OnConfirmar="RemoverAlunoConfirmado"
+                  OnCancelar="CancelarRemocao" />
+
+@code {
+    private List<Aluno> alunos = new();
+    private bool mostrarFormulario = false;
+    private bool mostrarConfirmacao = false;
+    private Aluno alunoEditando = new();
+    private Aluno? alunoSelecionado; // para remoção
+
+    protected override async Task OnInitializedAsync()
+    {
+        alunos = await AlunoService.ObterTodosAlunos();
+    }
+
+    private void NovoAluno()
+    {
+        alunoEditando = new Aluno();
+        mostrarFormulario = true;
+    }
+
+    private void EditarAluno(Aluno aluno)
+    {
+        alunoEditando = new Aluno
+        {
+            Id = aluno.Id,
+            Nome = aluno.Nome,
+            Matricula = aluno.Matricula,
+            DataNascimento = aluno.DataNascimento,
+            turmas = aluno.turmas.ToList()
+        };
+        mostrarFormulario = true;
+    }
+
+    private async Task SalvarAluno(Aluno aluno)
+    {
+        if (aluno.Id == 0)
+        {
+            await AlunoService.AdicionaAluno(aluno);
+            NotificationService.ShowSuccess($"Aluno '{aluno.Nome}' cadastrado com sucesso!");
+        }
+        else
+        {
+            await AlunoService.AtualizarAluno(aluno);
+            NotificationService.ShowInfo($"Aluno '{aluno.Nome}' atualizado com sucesso!");
+        }
+
+        alunos = await AlunoService.ObterTodosAlunos();
+        mostrarFormulario = false;
+    }
+
+    private void ConfirmarRemocao(Aluno aluno)
+    {
+        alunoSelecionado = aluno;
+        mostrarConfirmacao = true;
+    }
+
+    private async Task RemoverAlunoConfirmado()
+    {
+        if (alunoSelecionado is not null)
+        {
+            await AlunoService.RemoverPedido(alunoSelecionado.Id);
+            NotificationService.ShowSuccess($"Aluno '{alunoSelecionado.Nome}' excluído com sucesso!");
+            alunos = await AlunoService.ObterTodosAlunos();
+        }
+
+        mostrarConfirmacao = false;
+        alunoSelecionado = null;
+    }
+
+    private void CancelarRemocao()
+    {
+        mostrarConfirmacao = false;
+        alunoSelecionado = null;
+    }
+
+    private void FecharFormulario()
+    {
+        mostrarFormulario = false;
+    }
+}

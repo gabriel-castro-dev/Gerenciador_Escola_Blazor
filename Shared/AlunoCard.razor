@@ -1,0 +1,40 @@
+﻿@using EscolaApp2.Models
+
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-8">
+                <h5 class="card-title">Aluno: @Aluno.Nome</h5>
+                <p class="card-text">
+                    <strong>Matrícula:</strong> @Aluno.Matricula<br />
+                    <strong>Data Nascimento:</strong> @Aluno.DataNascimento?.ToString("dd/MM/yyyy")<br />
+                    <strong>Turmas:</strong> @(Aluno.turmas?.Count > 0 ? string.Join(", ", Aluno.turmas.Select(t => t.Codigo)) : "Nenhuma turma")
+                </p>
+            </div>
+            <div class="col-md-4 d-flex flex-column justify-content-center">
+                <button class="btn btn-primary mb-2" @onclick="VisualizarEditar">
+                    <i class="bi bi-eye"></i> Visualizar/Editar
+                </button>
+                <button class="btn btn-danger" @onclick="Remover">
+                    <i class="bi bi-trash"></i> Remover
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public Aluno Aluno { get; set; } = new();
+    [Parameter] public EventCallback<Aluno> OnVisualizarEditar { get; set; }
+    [Parameter] public EventCallback<Aluno> OnRemover { get; set; }
+
+    private async Task VisualizarEditar()
+    {
+        await OnVisualizarEditar.InvokeAsync(Aluno);
+    }
+
+    private async Task Remover()
+    {
+        await OnRemover.InvokeAsync(Aluno);
+    }
+}
